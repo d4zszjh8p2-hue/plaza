@@ -1,4 +1,4 @@
-const CACHE='plaza-v4.2';
+const CACHE='plaza-v4.3';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 // cache:'reload' evita guardar una copia vieja que GitHub Pages deja 10 minutos en la caché del navegador
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
