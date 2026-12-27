@@ -1,4 +1,4 @@
-const CACHE='plaza-v9.15';
+const CACHE='plaza-v9.16';
 const PAG='plaza-paginas'; // las páginas escaneadas las guarda la propia app (Pg, core.js) y no se borran al actualizar
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 // cache:'reload' evita guardar una copia vieja que GitHub Pages deja 10 minutos en la caché del navegador
