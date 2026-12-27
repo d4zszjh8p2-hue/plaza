@@ -87,7 +87,7 @@ input[type=range]{accent-color:var(--acc)}
 .ib[aria-pressed=true]{background:#f0c27e;color:#2e2217;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
 .ib .lb{display:none}@media(min-width:1000px){.ib .lb{display:inline}}
 [hidden]{display:none!important}
-#barx:not(:empty)+#brr .lb{display:none}
+#barx:not(:empty)+#brr .lb{display:none}.pcl[aria-busy=true]{opacity:.55}@media(min-width:900px){.pcl .lb{display:inline}}
 #home{padding:0 6px}#home svg{width:44px;height:44px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 main{display:block}
 body.full main{height:calc(100% - var(--bh));overflow:hidden}
@@ -344,6 +344,7 @@ h2.sec a{font:700 15px -apple-system,system-ui,sans-serif;margin-left:auto;text-
 .phead{position:absolute;left:0;top:0;width:640px;transform-origin:0 0;pointer-events:none;color:var(--ink);font-size:18px;line-height:1.55}
 .phead .hd{display:flex;gap:12px;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:8px;font:700 13px -apple-system,system-ui,sans-serif;color:var(--mute)}
 .phead .hd b{font-size:16px;color:var(--ink)}
+.phead table{border-collapse:collapse;margin:6px 0}.phead td,.phead th{padding:4px 11px;border:1px solid var(--line)}
 .phead .ht{font-weight:750;font-size:20px;margin-bottom:4px}
 .rail{position:absolute;top:10px;display:flex;flex-direction:column;gap:1px;background:var(--grain),var(--card);border:1px solid var(--line);border-radius:18px;padding:5px;box-shadow:0 6px 20px rgba(70,42,18,.13);z-index:3;max-height:calc(100% - 20px);overflow-y:auto}
 .rail.right{right:10px}.rail.left{left:10px}
@@ -899,7 +900,7 @@ const T1P={"1":"49, 163, 412","3":"1, 75, 204, 253, 328, 411, 493","4":"3, 12, 1
 <script>
 {
 /* ===== core.js ===== */
-const VERSION='1.0 · diciembre 2026';
+const VERSION='1.0.1 · diciembre 2026';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const main=$('#main');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1525,7 +1526,13 @@ function Board(host,rec,opt={}){
  bol.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b||bol._l){bol._l=0;return}const j=+b.dataset.b;if(TL.c===TL.bol[j])bolaPop(j);else{TL.c=TL.bol[j];pop.hidden=true;saveS();sync()}});
  {let t=0;bol.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-b]');bol._l=0;clearTimeout(t);if(b)t=setTimeout(()=>{bol._l=1;bolaPop(+b.dataset.b)},480)});for(const n of ['pointerup','pointercancel','pointerleave'])bol.addEventListener(n,()=>clearTimeout(t))}
  sync();
- const api={redraw,has:n=>cv===n,palm:palmRevert,flush:()=>tmr?save():Promise.resolve(),destroy:async()=>{ro.disconnect();if(tmr)await save();if(activeBoard===api)activeBoard=null}};
+ /* para la foto (captura.js): qué ocupa lo escrito, pintarlo en otro canvas y dar el enunciado colocado a tamaño 1 */
+ const marco=()=>{let t=[1e9,1e9,-1e9,-1e9];for(const s of st){bbox(s);const b=s.b;t=[Math.min(t[0],b[0]),Math.min(t[1],b[1]),Math.max(t[2],b[2]),Math.max(t[3],b[3])]}return{n:st.length,t,v:[v.x,v.y,v.x+W/v.z,v.y+H/v.z],w:ph.hidden?0:ph.offsetWidth,h:ph.hidden?0:ph.offsetHeight}};
+ const pinta=(g,k,ox,oy,z)=>{const pa=PAPER[rec.paper.c]||PAPER.marfil,p=rec.paper.p;g.save();g.translate(ox,oy);
+  if(p!=='liso'){g.strokeStyle=g.fillStyle=pa[1];g.lineWidth=1/k;const e=p==='rayas'?32:GU;g.beginPath();if(p==='puntos'){for(let x=Math.ceil(z[0]/e)*e;x<=z[2];x+=e)for(let y=Math.ceil(z[1]/e)*e;y<=z[3];y+=e){g.moveTo(x+1.2,y);g.arc(x,y,1.2,0,6.3)}g.fill()}else{if(p!=='rayas')for(let x=Math.ceil(z[0]/e)*e;x<=z[2];x+=e){g.moveTo(x,z[1]);g.lineTo(x,z[3])}for(let y=Math.ceil(z[1]/e)*e;y<=z[3];y+=e){g.moveTo(z[0],y);g.lineTo(z[2],y)}g.stroke()}}
+  g.lineCap=g.lineJoin='round';for(const s of st)paintS(g,s);g.restore()};
+ const cabe=async f=>{if(ph.hidden)return;const c=ph.cloneNode(true);c.style.transform='none';c.style.left='-30000px';c.setAttribute('aria-hidden','true');host.appendChild(c);try{await f(c)}finally{c.remove()}};
+ const api={redraw,marco,pinta,cabe,has:n=>cv===n,palm:palmRevert,flush:()=>tmr?save():Promise.resolve(),destroy:async()=>{ro.disconnect();if(tmr)await save();if(activeBoard===api)activeBoard=null}};
  activeBoard=api;return api}
 const flushAll=()=>Promise.all([activeBoard&&activeBoard.flush(),Posit.flush(),Hj.flush()]);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushAll()});addEventListener('pagehide',flushAll);
@@ -6904,6 +6911,67 @@ const Tj=(()=>{const DIA=864e5,CL={met:['¿Por dónde empiezas?','ej'],ord:['Ord
   return()=>{Kp.close()}}
  return{vista,hoy,pasos,todas,ronda,F,ya:()=>R&&R.L[R.i]}})();
 
+/* ===== captura.js ===== */
+/* ---------- «¿Está bien?»: foto de la pizarra para enviársela a Claude (1.0.1) ----------
+   En el iPad, navigator.share pierde la imagen si va acompañada de texto (WebKit 251500): se comparte
+   solo la imagen, y la pregunta y el enunciado van escritos dentro.
+   El enunciado se pinta letra a letra en el canvas a partir de lo que ya ha colocado el navegador:
+   con foreignObject Safari da el canvas por contaminado y no deja sacar la imagen. */
+const Foto=(()=>{
+ const PREG='¿Está bien esta resolución?',DET='Es un ejercicio de una oposición de Matemáticas de Secundaria. Arriba va el enunciado, impreso; lo demás lo he escrito yo a mano. Revísalo paso a paso: el planteamiento, las cuentas y el resultado. Si hay algún fallo, dime en qué línea está y por qué. Contéstame en español.';
+ const F='-apple-system,system-ui,"Helvetica Neue",Arial,sans-serif',px=s=>parseFloat(s)||0,vis=c=>c&&c!=='transparent'&&!/^rgba\(.*, ?0\)$/.test(c);
+ const parte=(g,t,w)=>{const o=[];let l='';for(const p of t.split(' ')){const q=l?l+' '+p:p;if(l&&g.measureText(q).width>w){o.push(l);l=p}else l=q}if(l)o.push(l);return o};
+ const EST=['fill','fill-opacity','fill-rule','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','font-family','font-size','font-weight','font-style','text-anchor','dominant-baseline','paint-order','display','visibility','transform','transform-origin','transform-box'];
+ /* las figuras van como imagen SVG con sus estilos dentro; las raíces y llaves de KaTeX, como trazado */
+ async function figura(g,s,X,Y){const r=s.getBoundingClientRect();if(!r.width||!r.height)return;const c=s.cloneNode(true),A=[s,...s.querySelectorAll('*')],B=[c,...c.querySelectorAll('*')];
+  A.forEach((a,i)=>{const z=getComputedStyle(a);let t='';for(const k of EST){const v=z.getPropertyValue(k);if(v&&!(k==='transform'&&(v==='none'||a.hasAttribute('transform')))&&!(/^transform-/.test(k)&&z.transform==='none'))t+=`${k}:${v.replace(/"/g,"'")};`}B[i].setAttribute('style',t);B[i].removeAttribute('class')});
+  c.querySelectorAll('foreignObject,script,style').forEach(z=>z.remove());c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width',r.width*2);c.setAttribute('height',r.height*2);if(!c.getAttribute('viewBox'))c.setAttribute('viewBox',`0 0 ${r.width} ${r.height}`);c.style.width=c.style.height=c.style.margin='';
+  const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c))});g.drawImage(im,r.left-X,r.top-Y,r.width,r.height)}
+ function trazado(g,s,X,Y){const r=s.getBoundingClientRect(),vb=(s.getAttribute('viewBox')||'').split(/[ ,]+/).map(Number),pa=s.getAttribute('preserveAspectRatio')||'xMidYMid meet';if(vb.length<4||!r.width||!r.height)return;let kx=r.width/vb[2],ky=r.height/vb[3],ox=0,oy=0;
+  if(!/none/.test(pa)){const k=/slice/.test(pa)?Math.max(kx,ky):Math.min(kx,ky);ox=(r.width-vb[2]*k)*(/xMin/.test(pa)?0:/xMax/.test(pa)?1:.5);oy=(r.height-vb[3]*k)*(/YMin/.test(pa)?0:/YMax/.test(pa)?1:.5);kx=ky=k}
+  g.save();let c=[r.left,r.top,r.right,r.bottom];for(let p=s.parentElement;p&&!p.classList.contains('phead');p=p.parentElement)if(getComputedStyle(p).overflowX!=='visible'){const q=p.getBoundingClientRect();c=[Math.max(c[0],q.left),Math.max(c[1],q.top),Math.min(c[2],q.right),Math.min(c[3],q.bottom)]}
+  g.beginPath();g.rect(c[0]-X,c[1]-Y,Math.max(0,c[2]-c[0]),Math.max(0,c[3]-c[1]));g.clip();g.translate(r.left-X+ox,r.top-Y+oy);g.scale(kx,ky);g.translate(-vb[0],-vb[1]);g.fillStyle=g.strokeStyle=getComputedStyle(s).color;
+  s.querySelectorAll('path').forEach(p=>g.fill(new Path2D(p.getAttribute('d'))));s.querySelectorAll('line').forEach(l=>{g.lineWidth=px(getComputedStyle(l).strokeWidth)/kx;const v=(k,m)=>{const a=l.getAttribute(k)||'0';return/%$/.test(a)?px(a)/100*m:px(a)};g.beginPath();g.moveTo(v('x1',vb[2]),v('y1',vb[3]));g.lineTo(v('x2',vb[2]),v('y2',vb[3]));g.stroke()});g.restore()}
+ function letras(g,n,X,Y){const t=n.nodeValue;if(!t.trim().replace(/\u200b/g,''))return;const cs=getComputedStyle(n.parentElement);if(cs.visibility==='hidden')return;g.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;g.fillStyle=cs.color;g.textBaseline='alphabetic';g.textAlign='left';const m=g.measureText('x'),A=m.fontBoundingBoxAscent,D=m.fontBoundingBoxDescent,R=document.createRange();
+  for(const w of t.matchAll(/[^\s\u200b]+/g)){R.setStart(n,w.index);R.setEnd(n,w.index+w[0].length);const L=[...R.getClientRects()].filter(q=>q.width&&q.height);
+   const pon=(s,q)=>g.fillText(s,q.left-X,q.top-Y+(q.height-A-D)/2+A);
+   if(L.length<2){if(L[0])pon(w[0],L[0])}else for(let i=0;i<w[0].length;i++){R.setStart(n,w.index+i);R.setEnd(n,w.index+i+1);const q=R.getClientRects()[0];if(q)pon(w[0][i],q)}}}
+ /* pinta `el` con su esquina en el origen de g */
+ async function html(g,el,conFig){const r0=el.getBoundingClientRect(),X=r0.left,Y=r0.top;
+  const baja=async e=>{for(const n of e.childNodes){if(n.nodeType===3){letras(g,n,X,Y);continue}if(n.nodeType!==1||n.classList.contains('katex-mathml')||n.classList.contains('vh'))continue;const cs=getComputedStyle(n);if(cs.display==='none')continue;
+   if(n.localName==='svg'){if(n.closest('.katex'))trazado(g,n,X,Y);else if(conFig)try{await figura(g,n,X,Y)}catch(_){}continue}
+   if(n.localName==='img'){if(conFig&&/^data:/.test(n.src)){const q=n.getBoundingClientRect();g.drawImage(n,q.left-X,q.top-Y,q.width,q.height)}continue}
+   const q=n.getBoundingClientRect(),x=q.left-X,y=q.top-Y;if(vis(cs.backgroundColor)&&q.width){g.fillStyle=cs.backgroundColor;g.fillRect(x,y,q.width,q.height)}
+   for(const[l,a]of [['Top',[x,y,q.width,0]],['Bottom',[x,y+q.height,q.width,-1]],['Left',[x,y,0,q.height]],['Right',[x+q.width,y,-1,q.height]]]){const w=px(cs[`border${l}Width`]);if(!w||cs[`border${l}Style`]==='none'||!vis(cs[`border${l}Color`]))continue;g.fillStyle=cs[`border${l}Color`];if(l==='Top'||l==='Bottom')g.fillRect(a[0],a[1]+(a[3]?-w:0),a[2],w);else g.fillRect(a[0]+(a[2]?-w:0),a[1],w,a[3])}
+   await baja(n)}};await baja(el)}
+ /* cabecera con la pregunta: devuelve su alto; con g pinta */
+ function cabeza(g,w,pinta,y0=0){g.textBaseline='alphabetic';g.textAlign='left';g.font=`700 24px ${F}`;const T=parte(g,PREG,w);g.font=`400 15px ${F}`;const L=parte(g,DET,w);if(pinta){g.fillStyle='#7a2f10';g.font=`700 24px ${F}`;T.forEach((l,i)=>g.fillText(l,0,y0+24+30*i));g.fillStyle='#3a2a1c';g.font=`400 15px ${F}`;L.forEach((l,i)=>g.fillText(l,0,y0+30*T.length+20+21*i))}return 30*T.length+21*L.length+14}
+ /* b: pizarra (Board). Devuelve {f: File, solo: true si va solo lo que se ve} o null si no hay nada escrito */
+ async function hacer(b,nombre){const q=b.marco();if(!q.n)return null;const M=26;
+  let solo=false,z=[Math.min(q.t[0],0),Math.min(q.t[1],0),Math.max(q.t[2],q.w),Math.max(q.t[3],q.h)];
+  /* si hay tanto escrito que no se leería, va lo que se ve en pantalla, debajo del enunciado */
+  if(Math.max(z[2]-z[0],z[3]-z[1])>3400){solo=true;z=q.v}
+  const W=Math.max(z[2]-z[0],solo?q.w:0,420)+2*M,cc=document.createElement('canvas').getContext('2d'),hc=cabeza(cc,W-2*M,false)+M,hp=solo&&q.h?q.h+20:0,H=hc+hp+(z[3]-z[1])+2*M,k=Math.min(2,3000/Math.max(W,H));
+  const intento=async fig=>{const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);const g=c.getContext('2d');
+   g.setTransform(k,0,0,k,0,0);g.fillStyle='#fffdf7';g.fillRect(0,0,W,H);g.save();g.translate(M,M);cabeza(g,W-2*M,true);g.restore();
+   const x0=M-z[0],y0=hc+hp+M-z[1];g.save();g.beginPath();g.rect(0,hc+hp,W,H-hc-hp);g.clip();b.pinta(g,k,x0,y0,[z[0]-M,z[1]-M,z[2]+M,z[3]+M]);g.restore();
+   g.fillStyle='rgba(120,70,30,.5)';g.fillRect(M,hc-1,W-2*M,1.5);
+   await b.cabe(async el=>{g.save();if(solo)g.translate(M,hc+M-6);else g.translate(x0,y0);await html(g,el,fig);g.restore()});
+   return new Promise((ok,no)=>{try{c.toBlob(x=>x?ok(x):no(Error('vacía')),'image/png')}catch(e){no(e)}})};
+  let x;try{x=await intento(true)}catch(_){x=await intento(false)}
+  return{solo,f:new File([x],nombre+'.png',{type:'image/png'})}}
+ const puede=f=>{try{return!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){return false}};
+ /* el toque caduca a los pocos segundos: si el iPad ya no deja abrir el menú, se pide otro toque */
+ function otra(f,bt){const ap=$('#apop');ap.className='apop';ap._b=bt;const u=URL.createObjectURL(f);ap.innerHTML=`<h4>Esto es lo que se envía</h4><img src="${u}" alt="Tu pizarra, con la pregunta y el enunciado" style="width:100%;max-height:46vh;object-fit:contain;border-radius:10px;border:1px solid var(--line)"><button class="pri" id="fenv" style="width:100%;margin-top:10px">${puede(f)?'Enviar a Claude':'Copiar la imagen'}</button>`;ap.hidden=false;$('#fenv').onclick=async()=>{if(puede(f)){try{await navigator.share({files:[f]});ap.hidden=true}catch(e){if(e.name!=='AbortError')toast('No se ha podido abrir el menú de compartir')}return}
+   try{await navigator.clipboard.write([new ClipboardItem({'image/png':f})]);ap.hidden=true;toast('Imagen copiada: pégala en Claude')}catch(_){const a=document.createElement('a');a.href=u;a.download=f.name;a.click();ap.hidden=true;toast('Imagen descargada: adjúntala en Claude')}}}
+ let hac=false;
+ async function envia(b,nombre,bt){if(!b||hac)return;hac=true;bt.setAttribute('aria-busy','true');
+  try{const r=await hacer(b,nombre);if(!r){toast('Todavía no has escrito nada en la pizarra');return}if(r.solo)toast('Hay mucho escrito: va solo lo que se ve en pantalla');
+   if(!puede(r.f)||!matchMedia('(pointer:coarse)').matches){otra(r.f,bt);return}
+   try{await navigator.share({files:[r.f]})}catch(e){if(e.name!=='AbortError')otra(r.f,bt)}}
+  catch(e){toast('No he podido hacer la captura')}finally{hac=false;bt.removeAttribute('aria-busy')}}
+ return{hacer,envia,html}})();
+
 /* ===== views.js ===== */
 const mountW=root=>$$('[data-w]',root).forEach(d=>{const f=W[d.dataset.w];if(!f||d.dataset.m)return;d.dataset.m=1;d.classList.add('w');try{f(d);Kp.bind(d)}catch(e){d.textContent='No se pudo cargar este interactivo.';console.error(e)}});
 /* ---------- barra ---------- */
@@ -7067,7 +7135,7 @@ async function vTodos(){const tot=allEx().length;setBar('Todos los ejercicios',`
 /* ---------- ejercicio ---------- */
 async function vEj(id){const X=EX[id];if(!X){location.hash='inicio';return}if(!/^(ej-|ajustes$)/.test(prevHash))exFrom=prevHash;const dn=+(String(exFrom||'').match(/^t(\d+)-/)||[])[1],dt=dn&&TN(dn),D=dt&&dt!==X.t&&dt.ej.some(z=>z.id===id)?dt:null,xk=(String(exFrom||'').match(/^x-(\w+)$/)||[])[1],enX=!!(xk&&Xm.mapa()[xk]&&Xm.mapa()[xk].includes(X.e)),tj=exFrom==='tarjetas',sim=Xm.sim(X.e),t=D||X.t,e=D?D.ej.find(z=>z.id===id):X.e,n=t.n,ejs=enX?Xm.mapa()[xk]:sorted(t),pos=enX?ejs.indexOf(X.e):ejs.indexOf(e),c=cat(e);Xm.abre(X.e);
  document.body.classList.add('full');const pr=P[id]||(P[id]={});let nAtt=pr.att||1,cur=nAtt,board=null,run=false,tick=null;pr.tm=pr.tm||0;
- setBar(enX?`${EXAM[xk][0]} ${EXAM[xk][1]} · Ejercicio ${pos+1} de ${ejs.length}`:`Tema ${num(t)} · Ejercicio ${pos+1} de ${ejs.length}`,e.tit.replace(/\$/g,''),exFrom||`t${n}-ejercicios`,`<button class="ib tmr" id="tmr" aria-label="Cronómetro">${I.crono}<span id="tmv">${mmss(pr.tm)}</span></button>`);
+ setBar(enX?`${EXAM[xk][0]} ${EXAM[xk][1]} · Ejercicio ${pos+1} de ${ejs.length}`:`Tema ${num(t)} · Ejercicio ${pos+1} de ${ejs.length}`,e.tit.replace(/\$/g,''),exFrom||`t${n}-ejercicios`,`${sim?'':`<button class="ib pcl" id="pcl" data-ap aria-label="Preguntar a Claude si está bien">${ic('<path d="M21 11.500a8.500 8 0 0 1-12.300 7.200L4 20l1.300-4.300A8 8 0 1 1 21 11.500z"/><path d="M9 11.800l2.300 2.300 4.200-4.600"/>')}<span class="lb">¿Está bien?</span></button>`}<button class="ib tmr" id="tmr" aria-label="Cronómetro">${I.crono}<span id="tmv">${mmss(pr.tm)}</span></button>`);
  DB.set('last',{h:'ej-'+id,label:`Tema ${num(t)} · ${e.tit.replace(/\$/g,'')}`,n});
  const hints=e.pistas,refs=temasDe(e).map(n=>{const z=TN(D&&D.dup===n?D.n:n),y=z&&z.ej.find(q=>q.id===id);return y&&y.ref&&z.secs[y.ref-1]?[z,y.ref]:null}).filter(Boolean),xd=Xm.de(e),tom=Xm.tomo(e);
  main.innerHTML=`<div class="ex ${S.zurdo?'zurdo':'diestro'}" style="--a:${S.split}"><section class="bd" aria-label="Pizarra"></section><div class="divi" role="separator" aria-label="Arrastra para cambiar el tamaño de la pizarra"></div><section class="pn"><div class="pin">
@@ -7093,6 +7161,7 @@ async function vEj(id){const X=EX[id];if(!X){location.hash='inicio';return}if(!/
  let lq=Promise.resolve();const load=()=>lq=lq.then(load1),load1=async()=>{if(board)await board.destroy();const key=`b:e:${id}:${cur}`;const rec=await DB.get(key)||{id:`e:${id}:${cur}`,kind:'ex',ex:id,n:cur,strokes:[],created:Date.now()};
   board=Board($('.bd',main),rec,{paper:Hj.on(D)?S.pap.ex91:S.pap.ex,kind:Hj.on(D)?'ex91':'ex',save:r=>DB.set(key,r),head:`<div class="hd"><span>${esc(e.src)}</span><span>${DIF[e.d]}</span><span>Intento ${cur}</span></div><div class="ht">${e.tit}</div><div class="hs">${e.enun}</div>`,extra:`<button data-a="max" aria-label="Mostrar u ocultar el panel">${I.split}</button>`,onAction:a=>{if(a==='max')sp.classList.toggle('max')}})};
  fillA();await load();
+ if(!sim)$('#pcl').onclick=ev=>Foto.envia(board,`plaza-tema-${num(t)}-${id}`,ev.currentTarget);
  $('#atts').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='natt'){nAtt++;cur=nAtt;pr.att=nAtt;saveP();toast(`Intento ${cur}: hoja en blanco`)}else cur=+b.dataset.at;fillA();await load()});
  if(e.check){const chk=()=>{const raw=$('#ans').value,x=evalRes(raw),res=$('#cres'),v=e.check.v,tol=e.check.tol??1e-9*Math.max(1,Math.abs(v));if(!raw.trim()){res.innerHTML='<span class="bad">Escribe un resultado primero.</span>';return}if(Number.isNaN(x)){res.innerHTML='<span class="bad">No entiendo ese resultado. Escríbelo como 2,5, 3/5, √7/2 o 2×10^−3.</span>';return}
    const mil=/^[−-]?\d{1,3}(\.\d{3})+$/.test(raw.trim())?parseNum(raw.replace(/\./g,'')):NaN,ok=Math.abs(x-v)<=tol||Math.abs(mil-v)<=tol;res.innerHTML=ok?'<span class="ok">✓ Correcto</span>':'<span class="bad">No coincide. Revisa el planteamiento o pide una pista.</span>';if(ok){Kp.close();if(pr.st!=='solo')setSt(used()?'pistas':'solo')}};
