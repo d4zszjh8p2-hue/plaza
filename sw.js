@@ -1,4 +1,4 @@
-const CACHE='plaza-v10.1.9';
+const CACHE='plaza-v10.2';
 const PAG='plaza-paginas'; // las páginas escaneadas las guarda la propia app (Pg, core.js) y no se borran al actualizar
 const FILES=['./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 /* Desde la 1.1 manda la copia guardada: Plaza abre al momento, haya conexión o no. La versión nueva se baja aparte, entera, y sustituye
